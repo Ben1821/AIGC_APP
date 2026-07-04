@@ -75,11 +75,10 @@ fun FinMazeApp(sessionViewModel: SessionViewModel = viewModel()) {
             }
         }
         composable(FinMazeDestinations.BACKPACK) {
-            PlaceholderScreen(title = "背包 Backpack") {
-                Button(onClick = { navController.popBackStack() }) {
-                    Text("返回")
-                }
-            }
+            com.example.finmaze.ui.backpack.BackpackScreen(
+                sessionViewModel = sessionViewModel,
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }
