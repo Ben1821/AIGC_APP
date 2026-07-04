@@ -33,17 +33,12 @@ fun FinMazeApp(sessionViewModel: SessionViewModel = viewModel()) {
             )
         }
         composable(FinMazeDestinations.MAP) {
-            PlaceholderScreen(title = "地圖 Map") {
-                Button(onClick = { navController.navigate(FinMazeDestinations.scenarioRoute("node_night_market")) }) {
-                    Text("進入節點 1")
-                }
-                Button(onClick = { navController.navigate(FinMazeDestinations.BACKPACK) }) {
-                    Text("背包")
-                }
-                Button(onClick = { navController.navigate(FinMazeDestinations.REPORT) }) {
-                    Text("素養報告")
-                }
-            }
+            com.example.finmaze.ui.map.MapScreen(
+                sessionViewModel = sessionViewModel,
+                onOpenScenario = { nodeId -> navController.navigate(FinMazeDestinations.scenarioRoute(nodeId)) },
+                onOpenBackpack = { navController.navigate(FinMazeDestinations.BACKPACK) },
+                onOpenReport = { navController.navigate(FinMazeDestinations.REPORT) },
+            )
         }
         composable(FinMazeDestinations.SCENARIO) { backStackEntry ->
             val nodeId = backStackEntry.arguments?.getString("nodeId").orEmpty()
