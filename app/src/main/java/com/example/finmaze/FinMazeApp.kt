@@ -25,11 +25,12 @@ fun FinMazeApp(sessionViewModel: SessionViewModel = viewModel()) {
 
     NavHost(navController = navController, startDestination = FinMazeDestinations.HOME) {
         composable(FinMazeDestinations.HOME) {
-            PlaceholderScreen(title = "首頁 Home") {
-                Button(onClick = { navController.navigate(FinMazeDestinations.MAP) }) {
-                    Text("開始挑戰")
+            com.example.finmaze.ui.home.HomeScreen(
+                onStart = { profile ->
+                    sessionViewModel.setProfile(profile)
+                    navController.navigate(FinMazeDestinations.MAP)
                 }
-            }
+            )
         }
         composable(FinMazeDestinations.MAP) {
             PlaceholderScreen(title = "地圖 Map") {
