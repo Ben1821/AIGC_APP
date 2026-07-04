@@ -35,6 +35,11 @@ android {
             "BLUELM_APP_KEY",
             "\"${localProperties.getProperty("BLUELM_APP_KEY", "")}\""
         )
+        buildConfigField(
+            "String",
+            "BLUELM_APP_ID",
+            "\"${localProperties.getProperty("BLUELM_APP_ID", "")}\""
+        )
     }
 
     buildTypes {

@@ -36,6 +36,7 @@ class BlueLmRiskExplanationService(private val api: BlueLmApi) : RiskExplanation
                     content = RiskExplanationPromptBuilder.buildUserPrompt(scenarioId, option.text, profile),
                 ),
             ),
+            businessid = "aigc" + com.example.finmaze.BuildConfig.BLUELM_APP_ID
         )
 
         return callWithRetry(

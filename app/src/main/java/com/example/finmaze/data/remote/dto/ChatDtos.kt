@@ -13,9 +13,10 @@ data class ChatMessageDto(
 data class ChatRequestDto(
     val model: String,
     val messages: List<ChatMessageDto>,
-    val temperature: Double = 0.7,
-    @SerialName("max_tokens") val maxTokens: Int = 1024,
-    val stream: Boolean = false,
+    val temperature: Double? = null,
+    @SerialName("max_tokens") val maxTokens: Int? = null,
+    val stream: Boolean? = null,
+    val businessid: String
 )
 
 @Serializable
