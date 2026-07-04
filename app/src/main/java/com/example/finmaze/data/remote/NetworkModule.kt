@@ -8,13 +8,21 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
+import java.util.concurrent.TimeUnit
+
 object NetworkModule {
     private const val BASE_URL = "https://api-ai.vivo.com.cn/v1/"
 
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = Json { 
+        ignoreUnknownKeys = true
+        encodeDefaults = false // 關鍵：不序列化預設值
+    }
 
     val api: BlueLmApi by lazy {
         val okHttpClient = OkHttpClient.Builder()
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
             .addInterceptor(AuthInterceptor(BuildConfig.BLUELM_APP_KEY))
             .addInterceptor(
                 HttpLoggingInterceptor().apply {
