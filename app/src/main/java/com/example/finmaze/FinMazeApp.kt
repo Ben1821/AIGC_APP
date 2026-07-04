@@ -50,14 +50,12 @@ fun FinMazeApp(sessionViewModel: SessionViewModel = viewModel()) {
         }
         composable(FinMazeDestinations.CARD) { backStackEntry ->
             val nodeId = backStackEntry.arguments?.getString("nodeId").orEmpty()
-            PlaceholderScreen(title = "知識卡 Card($nodeId)") {
-                Button(onClick = { navController.popBackStack(FinMazeDestinations.MAP, inclusive = false) }) {
-                    Text("返回地圖")
-                }
-                Button(onClick = { navController.navigate(FinMazeDestinations.REPORT) }) {
-                    Text("查看素養報告")
-                }
-            }
+            com.example.finmaze.ui.card.KnowledgeCardScreen(
+                nodeId = nodeId,
+                sessionViewModel = sessionViewModel,
+                onBackToMap = { navController.popBackStack(FinMazeDestinations.MAP, inclusive = false) },
+                onViewReport = { navController.navigate(FinMazeDestinations.REPORT) },
+            )
         }
         composable(FinMazeDestinations.REPORT) {
             PlaceholderScreen(title = "素養報告 Report") {
