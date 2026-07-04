@@ -42,11 +42,11 @@ fun FinMazeApp(sessionViewModel: SessionViewModel = viewModel()) {
         }
         composable(FinMazeDestinations.SCENARIO) { backStackEntry ->
             val nodeId = backStackEntry.arguments?.getString("nodeId").orEmpty()
-            PlaceholderScreen(title = "劇情 Scenario($nodeId)") {
-                Button(onClick = { navController.navigate(FinMazeDestinations.cardRoute(nodeId)) }) {
-                    Text("選擇選項")
-                }
-            }
+            com.example.finmaze.ui.scenario.ScenarioScreen(
+                nodeId = nodeId,
+                sessionViewModel = sessionViewModel,
+                onOptionSelected = { navController.navigate(FinMazeDestinations.cardRoute(nodeId)) },
+            )
         }
         composable(FinMazeDestinations.CARD) { backStackEntry ->
             val nodeId = backStackEntry.arguments?.getString("nodeId").orEmpty()
