@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.finmaze.data.BlueLmRiskExplanationService
 import com.example.finmaze.data.remote.NetworkModule
+import com.example.finmaze.domain.model.RiskExplanation
 import com.example.finmaze.domain.model.RiskLevel
 import com.example.finmaze.state.SessionViewModel
 import com.example.finmaze.ui.components.DisclaimerBlock
@@ -44,22 +45,10 @@ fun KnowledgeCardScreen(
     val nodeState = sessionState.nodes.find { it.node.id == nodeId } ?: return
     val optionId = sessionState.decisions[nodeId] ?: return
     val profile = sessionState.profile ?: return
-
-    val service = androidx.compose.runtime.remember { BlueLmRiskExplanationService(NetworkModule.api) }
-    val cardViewModel = viewModel<KnowledgeCardViewModel>(
-        factory = viewModelFactory {
-            initializer {
-                KnowledgeCardViewModel(nodeState.node.scenarioId, optionId, profile, service)
-            }
-        }
-    )
-    val uiState by cardViewModel.uiState.collectAsStateWithLifecycle()
     val isLastNode = sessionState.nodes.indexOf(nodeState) == sessionState.nodes.lastIndex
 
-    LaunchedEffect(uiState) {
-        val success = uiState as? CardUiState.Success ?: return@LaunchedEffect
-        sessionViewModel.completeNode(nodeId, success.explanation)
-    }
+    // SPEC §5.2: 已完成的節點重新造訪時,直接顯示快取內容,不可重新呼叫 AI。
+    val cachedExplanation = sessionState.explanations[nodeId]
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(nodeState.node.title) }) }
@@ -72,38 +61,100 @@ fun KnowledgeCardScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            when (val state = uiState) {
-                is CardUiState.Loading -> {
-                    CircularProgressIndicator()
-                    Text("AI 正在生成風險解說...", style = MaterialTheme.typography.bodyLarge)
-                }
-
-                is CardUiState.Error -> {
-                    Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = cardViewModel::retry) { Text("重試") }
-                        OutlinedButton(onClick = cardViewModel::useFallback) { Text("仍要繼續(查看基本說明)") }
-                    }
-                }
-
-                is CardUiState.Success -> {
-                    RiskBadge(state.explanation.riskLevel)
-                    Text(state.explanation.explanation, style = MaterialTheme.typography.bodyLarge)
-                    Text("學習建議:${state.explanation.advice}", style = MaterialTheme.typography.bodyLarge)
-                    DisclaimerBlock()
-                    Text(
-                        "已收錄至背包",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = onBackToMap) { Text("返回地圖") }
-                        if (isLastNode) {
-                            Button(onClick = onViewReport) { Text("查看素養報告") }
-                        }
-                    }
-                }
+            if (cachedExplanation != null) {
+                KnowledgeCardContent(
+                    explanation = cachedExplanation,
+                    isLastNode = isLastNode,
+                    onBackToMap = onBackToMap,
+                    onViewReport = onViewReport,
+                )
+            } else {
+                LiveKnowledgeCardContent(
+                    nodeId = nodeId,
+                    nodeState = nodeState,
+                    optionId = optionId,
+                    profile = profile,
+                    isLastNode = isLastNode,
+                    sessionViewModel = sessionViewModel,
+                    onBackToMap = onBackToMap,
+                    onViewReport = onViewReport,
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun LiveKnowledgeCardContent(
+    nodeId: String,
+    nodeState: com.example.finmaze.state.MissionNodeState,
+    optionId: String,
+    profile: com.example.finmaze.domain.model.UserProfile,
+    isLastNode: Boolean,
+    sessionViewModel: SessionViewModel,
+    onBackToMap: () -> Unit,
+    onViewReport: () -> Unit,
+) {
+    val service = androidx.compose.runtime.remember { BlueLmRiskExplanationService(NetworkModule.api) }
+    val cardViewModel = viewModel<KnowledgeCardViewModel>(
+        factory = viewModelFactory {
+            initializer {
+                KnowledgeCardViewModel(nodeState.node.scenarioId, optionId, profile, service)
+            }
+        }
+    )
+    val uiState by cardViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState) {
+        val success = uiState as? CardUiState.Success ?: return@LaunchedEffect
+        sessionViewModel.completeNode(nodeId, success.explanation)
+    }
+
+    when (val state = uiState) {
+        is CardUiState.Loading -> {
+            CircularProgressIndicator()
+            Text("AI 正在生成風險解說...", style = MaterialTheme.typography.bodyLarge)
+        }
+
+        is CardUiState.Error -> {
+            Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = cardViewModel::retry) { Text("重試") }
+                OutlinedButton(onClick = cardViewModel::useFallback) { Text("仍要繼續(查看基本說明)") }
+            }
+        }
+
+        is CardUiState.Success -> {
+            KnowledgeCardContent(
+                explanation = state.explanation,
+                isLastNode = isLastNode,
+                onBackToMap = onBackToMap,
+                onViewReport = onViewReport,
+            )
+        }
+    }
+}
+
+@Composable
+private fun KnowledgeCardContent(
+    explanation: RiskExplanation,
+    isLastNode: Boolean,
+    onBackToMap: () -> Unit,
+    onViewReport: () -> Unit,
+) {
+    RiskBadge(explanation.riskLevel)
+    Text(explanation.explanation, style = MaterialTheme.typography.bodyLarge)
+    Text("學習建議:${explanation.advice}", style = MaterialTheme.typography.bodyLarge)
+    DisclaimerBlock()
+    Text(
+        "已收錄至背包",
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.secondary,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = onBackToMap) { Text("返回地圖") }
+        if (isLastNode) {
+            Button(onClick = onViewReport) { Text("查看素養報告") }
         }
     }
 }

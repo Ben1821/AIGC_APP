@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.finmaze.data.location.PlayerLocationProvider
 import com.example.finmaze.domain.model.NodeStatus
@@ -53,9 +57,25 @@ fun MapScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val locationProvider = remember { PlayerLocationProvider(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val mapViewRef = remember { mutableStateOf<MapView?>(null) }
 
     var playerLocation by remember { mutableStateOf<Location?>(null) }
     var lockedNodeMessage by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapViewRef.value?.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapViewRef.value?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -97,7 +117,7 @@ fun MapScreen(
                         setMultiTouchControls(true)
                         controller.setZoom(16.5)
                         controller.setCenter(GeoPoint(24.1793, 120.6472))
-                    }
+                    }.also { mapViewRef.value = it }
                 },
                 update = { mapView ->
                     mapView.overlays.clear()
@@ -122,6 +142,7 @@ fun MapScreen(
                     }
                     mapView.invalidate()
                 },
+                onRelease = { it.onDetach() },
             )
 
             Row(
