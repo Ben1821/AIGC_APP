@@ -1,17 +1,6 @@
 package com.example.finmaze
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -58,43 +47,22 @@ fun FinMazeApp(sessionViewModel: SessionViewModel = viewModel()) {
             )
         }
         composable(FinMazeDestinations.REPORT) {
-            PlaceholderScreen(title = "素養報告 Report") {
-                Button(onClick = { navController.navigate(FinMazeDestinations.BACKPACK) }) {
-                    Text("查看背包")
-                }
-                Button(
-                    onClick = {
-                        sessionViewModel.reset()
-                        navController.navigate(FinMazeDestinations.HOME) {
-                            popUpTo(0) { inclusive = true }
-                        }
+            com.example.finmaze.ui.report.ReportScreen(
+                sessionViewModel = sessionViewModel,
+                onViewBackpack = { navController.navigate(FinMazeDestinations.BACKPACK) },
+                onRestart = {
+                    sessionViewModel.reset()
+                    navController.navigate(FinMazeDestinations.HOME) {
+                        popUpTo(0) { inclusive = true }
                     }
-                ) {
-                    Text("重新開始")
-                }
-            }
+                },
+            )
         }
         composable(FinMazeDestinations.BACKPACK) {
             com.example.finmaze.ui.backpack.BackpackScreen(
                 sessionViewModel = sessionViewModel,
                 onBack = { navController.popBackStack() },
             )
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(title: String, actions: @Composable () -> Unit) {
-    Scaffold { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        ) {
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            actions()
         }
     }
 }
