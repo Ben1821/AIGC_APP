@@ -135,17 +135,21 @@ private fun TitleStage(titleAsset: String, onStart: () -> Unit) {
     )
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(bottom = 96.dp),
-        verticalArrangement = Arrangement.Bottom,
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(painter = painterResource(id = titleAssetResId(titleAsset)), contentDescription = "關卡標題")
+        Image(
+            painter = painterResource(id = titleAssetResId(titleAsset)),
+            contentDescription = "關卡標題",
+            modifier = Modifier.scale(2f),
+        )
         Box(modifier = Modifier.padding(top = 48.dp)) {
             Image(
                 painter = painterResource(id = R.drawable.start_btn),
                 contentDescription = "開始",
                 modifier = Modifier
-                    .scale(scale)
+                    .scale(scale * 2f)
                     .clickable { onStart() },
             )
         }

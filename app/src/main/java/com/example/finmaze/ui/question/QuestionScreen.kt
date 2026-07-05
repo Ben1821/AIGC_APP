@@ -1,6 +1,7 @@
 package com.example.finmaze.ui.question
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,16 +55,16 @@ fun QuestionScreen(
     Scaffold(
         topBar = { TopAppBar(title = { Text("你會怎麼做?") }) }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(24.dp),
         ) {
             when {
-                cachedLesson != null -> QuestionLessonContent(cachedLesson, isLastPart, onNextPart, onGoToAnalysis)
+                cachedLesson != null -> ScrollableColumn {
+                    QuestionLessonContent(cachedLesson, isLastPart, onNextPart, onGoToAnalysis)
+                }
                 selectedOptionId != null -> LiveQuestionLessonContent(
                     partId = partId,
                     optionId = selectedOptionId,
@@ -72,16 +74,30 @@ fun QuestionScreen(
                     onNextPart = onNextPart,
                     onGoToAnalysis = onGoToAnalysis,
                 )
-                else -> entry.options.forEach { option ->
-                    OutlinedButton(
-                        onClick = { sessionViewModel.selectOption(partId, option.id) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(option.text, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
+                else -> ScrollableColumn {
+                    entry.options.forEach { option ->
+                        OutlinedButton(
+                            onClick = { sessionViewModel.selectOption(partId, option.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(option.text, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ScrollableColumn(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        content()
     }
 }
 
@@ -111,19 +127,30 @@ private fun LiveQuestionLessonContent(
 
     when (val state = uiState) {
         is QuestionUiState.Loading -> {
-            CircularProgressIndicator()
-            Text("AI 正在生成觀念教學...", style = MaterialTheme.typography.bodyLarge)
-        }
-
-        is QuestionUiState.Error -> {
-            Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = questionViewModel::retry) { Text("重試") }
-                OutlinedButton(onClick = questionViewModel::useFallback) { Text("查看基本說明") }
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    CircularProgressIndicator()
+                    Text("AI 正在生成觀念教學...", style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
 
-        is QuestionUiState.Success -> QuestionLessonContent(state.lesson, isLastPart, onNextPart, onGoToAnalysis)
+        is QuestionUiState.Error -> {
+            ScrollableColumn {
+                Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = questionViewModel::retry) { Text("重試") }
+                    OutlinedButton(onClick = questionViewModel::useFallback) { Text("查看基本說明") }
+                }
+            }
+        }
+
+        is QuestionUiState.Success -> ScrollableColumn {
+            QuestionLessonContent(state.lesson, isLastPart, onNextPart, onGoToAnalysis)
+        }
     }
 }
 
