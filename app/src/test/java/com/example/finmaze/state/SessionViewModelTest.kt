@@ -1,10 +1,9 @@
 package com.example.finmaze.state
 
-import com.example.finmaze.domain.model.AgeGroup
-import com.example.finmaze.domain.model.FinanceLevel
-import com.example.finmaze.domain.model.NodeStatus
-import com.example.finmaze.domain.model.RiskExplanation
-import com.example.finmaze.domain.model.RiskLevel
+import com.example.finmaze.domain.model.ConceptLesson
+import com.example.finmaze.domain.model.EducationLevel
+import com.example.finmaze.domain.model.PartStatus
+import com.example.finmaze.domain.model.PersonalityReport
 import com.example.finmaze.domain.model.UserProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,67 +12,79 @@ import org.junit.Test
 class SessionViewModelTest {
 
     @Test
-    fun `initial state has node 1 unlocked and the rest locked`() {
+    fun `initial state has part1 as TARGET and the rest LOCKED`() {
         val vm = SessionViewModel()
-        val nodes = vm.state.value.nodes
-        assertEquals(NodeStatus.UNLOCKED, nodes[0].status)
-        assertEquals(NodeStatus.LOCKED, nodes[1].status)
-        assertEquals(NodeStatus.LOCKED, nodes[2].status)
+        val parts = vm.state.value.parts
+        assertEquals(PartStatus.TARGET, parts[0].status)
+        assertEquals(PartStatus.LOCKED, parts[1].status)
+        assertEquals(PartStatus.LOCKED, parts[2].status)
     }
 
     @Test
     fun `setProfile stores the profile`() {
         val vm = SessionViewModel()
-        val profile = UserProfile(AgeGroup.UNDERGRADUATE, FinanceLevel.BEGINNER)
+        val profile = UserProfile(age = 20, occupation = "學生", education = EducationLevel.COLLEGE)
         vm.setProfile(profile)
         assertEquals(profile, vm.state.value.profile)
     }
 
     @Test
-    fun `selectOption records the decision for a node`() {
+    fun `enterLevel stores the current level id`() {
         val vm = SessionViewModel()
-        val firstNodeId = vm.state.value.nodes[0].node.id
-        vm.selectOption(firstNodeId, "opt_verify_official")
-        assertEquals("opt_verify_official", vm.state.value.decisions[firstNodeId])
+        vm.enterLevel("level1")
+        assertEquals("level1", vm.state.value.currentLevelId)
     }
 
     @Test
-    fun `completeNode marks the node completed, unlocks the next one and fills the backpack`() {
+    fun `selectOption records the decision and current part`() {
         val vm = SessionViewModel()
-        val nodeId = vm.state.value.nodes[0].node.id
-        val explanation = RiskExplanation(
-            scenarioId = "scenario_night_market_job_scam",
-            riskLevel = RiskLevel.SAFE,
-            explanation = "做得好",
-            advice = "保持警觉",
-        )
+        val partId = vm.state.value.parts[0].part.id
+        vm.selectOption(partId, "C")
+        assertEquals("C", vm.state.value.decisions[partId])
+        assertEquals(partId, vm.state.value.currentPartId)
+    }
 
-        vm.completeNode(nodeId, explanation)
+    @Test
+    fun `completePart marks the part completed, unlocks the next one and stores the lesson`() {
+        val vm = SessionViewModel()
+        val partId = vm.state.value.parts[0].part.id
+        val lesson = ConceptLesson(partId = partId, explanation = "做得好", advice = "保持警觉")
+
+        vm.completePart(partId, lesson)
 
         val state = vm.state.value
-        assertEquals(NodeStatus.COMPLETED, state.nodes[0].status)
-        assertEquals(NodeStatus.UNLOCKED, state.nodes[1].status)
-        assertEquals(explanation, state.explanations[nodeId])
+        assertEquals(PartStatus.COMPLETED, state.parts[0].status)
+        assertEquals(PartStatus.TARGET, state.parts[1].status)
+        assertEquals(lesson, state.lessons[partId])
+    }
+
+    @Test
+    fun `setPersonality stores the personality report`() {
+        val vm = SessionViewModel()
+        val report = PersonalityReport(personality = "守护者", knowledgeAdvice = "持续查证")
+        vm.setPersonality(report)
+        assertEquals(report, vm.state.value.personality)
     }
 
     @Test
     fun `reset restores the initial state`() {
         val vm = SessionViewModel()
-        val nodeId = vm.state.value.nodes[0].node.id
-        vm.setProfile(UserProfile(AgeGroup.GRADUATE, FinanceLevel.ADVANCED))
-        vm.selectOption(nodeId, "opt_ignore")
-        vm.completeNode(
-            nodeId,
-            RiskExplanation("scenario_night_market_job_scam", RiskLevel.MEDIUM, "e", "a")
-        )
+        val partId = vm.state.value.parts[0].part.id
+        vm.setProfile(UserProfile(age = 25, occupation = "上班族", education = EducationLevel.GRADUATE))
+        vm.enterLevel("level1")
+        vm.selectOption(partId, "A")
+        vm.completePart(partId, ConceptLesson(partId, "e", "a"))
+        vm.setPersonality(PersonalityReport("p", "k"))
 
         vm.reset()
 
         val state = vm.state.value
         assertNull(state.profile)
-        assertEquals(NodeStatus.UNLOCKED, state.nodes[0].status)
-        assertEquals(NodeStatus.LOCKED, state.nodes[1].status)
+        assertNull(state.currentLevelId)
+        assertNull(state.personality)
+        assertEquals(PartStatus.TARGET, state.parts[0].status)
+        assertEquals(PartStatus.LOCKED, state.parts[1].status)
         assertEquals(emptyMap<String, String>(), state.decisions)
-        assertEquals(emptyMap<String, RiskExplanation>(), state.explanations)
+        assertEquals(emptyMap<String, ConceptLesson>(), state.lessons)
     }
 }
