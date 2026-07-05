@@ -7,6 +7,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.finmaze.navigation.FinMazeDestinations
 import com.example.finmaze.state.SessionViewModel
+import com.example.finmaze.ui.analysis.AnalysisScreen
+import com.example.finmaze.ui.arnav.ARNavScreen
+import com.example.finmaze.ui.home.HomeScreen
+import com.example.finmaze.ui.levels.LevelListScreen
+import com.example.finmaze.ui.map.MapScreen
+import com.example.finmaze.ui.mission.MissionScreen
+import com.example.finmaze.ui.question.QuestionScreen
 
 @Composable
 fun FinMazeApp(sessionViewModel: SessionViewModel = viewModel()) {
@@ -14,54 +21,64 @@ fun FinMazeApp(sessionViewModel: SessionViewModel = viewModel()) {
 
     NavHost(navController = navController, startDestination = FinMazeDestinations.HOME) {
         composable(FinMazeDestinations.HOME) {
-            com.example.finmaze.ui.home.HomeScreen(
+            HomeScreen(
                 onStart = { profile ->
                     sessionViewModel.setProfile(profile)
+                    navController.navigate(FinMazeDestinations.LEVELS)
+                }
+            )
+        }
+        composable(FinMazeDestinations.LEVELS) {
+            LevelListScreen(
+                onLevelSelected = { levelId ->
+                    sessionViewModel.enterLevel(levelId)
                     navController.navigate(FinMazeDestinations.MAP)
                 }
             )
         }
         composable(FinMazeDestinations.MAP) {
-            com.example.finmaze.ui.map.MapScreen(
+            MapScreen(
                 sessionViewModel = sessionViewModel,
-                onOpenScenario = { nodeId -> navController.navigate(FinMazeDestinations.scenarioRoute(nodeId)) },
-                onOpenBackpack = { navController.navigate(FinMazeDestinations.BACKPACK) },
-                onOpenReport = { navController.navigate(FinMazeDestinations.REPORT) },
+                onOpenArNav = { partId -> navController.navigate(FinMazeDestinations.arnavRoute(partId)) },
             )
         }
-        composable(FinMazeDestinations.SCENARIO) { backStackEntry ->
-            val nodeId = backStackEntry.arguments?.getString("nodeId").orEmpty()
-            com.example.finmaze.ui.scenario.ScenarioScreen(
-                nodeId = nodeId,
-                sessionViewModel = sessionViewModel,
-                onOptionSelected = { navController.navigate(FinMazeDestinations.cardRoute(nodeId)) },
+        composable(FinMazeDestinations.ARNAV) { backStackEntry ->
+            val partId = backStackEntry.arguments?.getString("partId").orEmpty()
+            ARNavScreen(
+                partId = partId,
+                onArrived = { arrivedPartId -> navController.navigate(FinMazeDestinations.missionRoute(arrivedPartId)) },
+                onBackToMap = { navController.popBackStack() },
             )
         }
-        composable(FinMazeDestinations.CARD) { backStackEntry ->
-            val nodeId = backStackEntry.arguments?.getString("nodeId").orEmpty()
-            com.example.finmaze.ui.card.KnowledgeCardScreen(
-                nodeId = nodeId,
-                sessionViewModel = sessionViewModel,
-                onBackToMap = { navController.popBackStack(FinMazeDestinations.MAP, inclusive = false) },
-                onViewReport = { navController.navigate(FinMazeDestinations.REPORT) },
+        composable(FinMazeDestinations.MISSION) { backStackEntry ->
+            val partId = backStackEntry.arguments?.getString("partId").orEmpty()
+            MissionScreen(
+                partId = partId,
+                onAnswer = { answeredPartId -> navController.navigate(FinMazeDestinations.questionRoute(answeredPartId)) },
             )
         }
-        composable(FinMazeDestinations.REPORT) {
-            com.example.finmaze.ui.report.ReportScreen(
+        composable(FinMazeDestinations.QUESTION) { backStackEntry ->
+            val partId = backStackEntry.arguments?.getString("partId").orEmpty()
+            QuestionScreen(
+                partId = partId,
                 sessionViewModel = sessionViewModel,
-                onViewBackpack = { navController.navigate(FinMazeDestinations.BACKPACK) },
-                onRestart = {
-                    sessionViewModel.reset()
-                    navController.navigate(FinMazeDestinations.HOME) {
-                        popUpTo(0) { inclusive = true }
+                onNextPart = { navController.popBackStack(FinMazeDestinations.MAP, inclusive = false) },
+                onGoToAnalysis = {
+                    navController.navigate(FinMazeDestinations.ANALYSIS) {
+                        popUpTo(FinMazeDestinations.MAP) { inclusive = true }
                     }
                 },
             )
         }
-        composable(FinMazeDestinations.BACKPACK) {
-            com.example.finmaze.ui.backpack.BackpackScreen(
+        composable(FinMazeDestinations.ANALYSIS) {
+            AnalysisScreen(
                 sessionViewModel = sessionViewModel,
-                onBack = { navController.popBackStack() },
+                onBackToLevels = {
+                    sessionViewModel.reset()
+                    navController.navigate(FinMazeDestinations.LEVELS) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
             )
         }
     }
